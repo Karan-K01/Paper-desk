@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper Desk: stock paper trading</title>
+<meta name="claude:search" content="Paper Desk is a stock paper-trading simulator. You start with $100,000 of pretend cash, buy and sell shares of fictional companies whose prices move every second or two, and track profit and loss. A simple rule-based analyst shows trend and momentum signals on a price chart. Styled like graph paper. Also known as a virtual trading game or stock market practice tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+:root{--paper:#EEF2F5;--grid:#DCE4EC;--card:#FBFCFD;--ink:#14213D;--mute:#56667B;--line:#D3DCE5;--up:#1B7F5C;--dn:#C23B3B;--blue:#2F6FDE;--hi:#F2B705;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0E1621;--grid:#16222F;--card:#16202D;--ink:#E7EDF5;--mute:#98A8BD;--line:#27374B;--up:#4CC38A;--dn:#F07B7B;--blue:#7BA7FF;--on:#0E1621;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0E1621;--grid:#16222F;--card:#16202D;--ink:#E7EDF5;--mute:#98A8BD;--line:#27374B;--up:#4CC38A;--dn:#F07B7B;--blue:#7BA7FF;--on:#0E1621;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:0 auto;padding:20px 14px 40px}
+h1,h2{font-family:Newsreader,Georgia,serif;margin:0;line-height:1.15}
+h1{font-size:2.4rem;font-weight:700}
+h2{font-size:1.25rem;font-weight:700;margin-bottom:8px}
+.top{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.lede{margin:6px 0 0;max-width:46ch;color:var(--mute)}
+.acct{display:flex;gap:10px;flex-wrap:wrap}
+.acct div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hi);padding:8px 12px;min-width:130px}
+.acct span{display:block;font-size:.85rem;color:var(--mute)}
+.acct b{font-size:1.15rem}
+.grid{display:grid;gap:14px;grid-template-columns:1fr;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);padding:14px;min-width:0}
+.up{color:var(--up)}.dn{color:var(--dn)}.mid{color:var(--mute)}
+#list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:1fr auto 74px;gap:8px;align-items:center;width:100%;text-align:left;background:none;color:inherit;font:inherit;border:0;border-bottom:1px solid var(--line);padding:10px 8px;cursor:pointer;min-height:52px}
+.row[aria-pressed="true"]{background:var(--paper);box-shadow:inset 4px 0 var(--hi)}
+.row small{display:block;color:var(--mute);font-size:.8rem}
+.px{text-align:right}.tag{font-size:.85rem;font-weight:600;text-align:right}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#chart svg{width:100%;height:auto;display:block}
+.ln{fill:none;stroke-width:2}.lp{stroke:var(--ink)}.lf{stroke:var(--blue)}.ls{stroke:var(--mute);stroke-dasharray:5 4}
+.gl{stroke:var(--line);stroke-width:1}
+svg text{fill:var(--mute);font:11px "Instrument Sans",system-ui,sans-serif}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+label{display:block;font-size:.9rem;color:var(--mute);margin:10px 0 4px}
+input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{font:inherit;cursor:pointer}
+.btn{flex:1;min-height:44px;border:0;font-weight:600;color:var(--on)}
+.buy{background:var(--up)}.sell{background:var(--dn)}
+.ghost{background:none;color:var(--ink);border:1px solid var(--line);padding:8px 12px;min-height:40px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#msg{min-height:1.5em;margin:10px 0 0;font-size:.95rem}
+.chip{display:inline-block;font-weight:700;padding:2px 10px;border:2px solid currentColor;margin-bottom:8px}
+ul.why{margin:0;padding-left:18px}ul.why li{margin-bottom:6px}
+.note{font-size:.85rem;color:var(--mute);margin:10px 0 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mute);font-size:.85rem}
+ul.log{list-style:none;margin:0;padding:0}ul.log li{padding:7px 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--mute);margin:0}
+footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+@media(min-width:860px){.grid{grid-template-columns:270px 1fr 1fr}.list{grid-row:span 2}.chart{grid-column:span 2}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+ <div><h1>Paper Desk</h1><p class="lede">Practice stock trading with $100,000 of pretend cash. Prices are simulated and move every second or two.</p></div>
+ <div class="acct">
+  <div><span>Account value</span><b id="eq"></b></div>
+  <div><span>Cash</span><b id="cash"></b></div>
+  <div><span>Profit / loss</span><b id="pl"></b></div>
+ </div>
+</header>
+
+<div class="grid">
+ <section class="card list" aria-labelledby="wl"><h2 id="wl">Watchlist</h2><div id="list"></div></section>
+
+ <section class="card chart" aria-labelledby="ct">
+  <div class="chead"><h2 id="ct"></h2><b id="cp"></b></div>
+  <div id="chart"></div>
+  <div class="legend"><span><i style="color:var(--ink)"></i>Price</span><span><i style="color:var(--blue)"></i>10-tick average</span><span><i style="color:var(--mute);border-top-style:dashed"></i>30-tick average</span></div>
+ </section>
+
+ <section class="card" aria-labelledby="tt">
+  <h2 id="tt"></h2>
+  <div id="tp"></div><div id="own" class="mid"></div>
+  <label for="qty">Shares</label>
+  <input id="qty" type="number" min="1" step="1" value="10" inputmode="numeric">
+  <div class="btns"><button class="btn buy" data-side="buy">Buy</button><button class="btn sell" data-side="sell">Sell</button></div>
+  <div class="btns"><button class="ghost" id="max">Fill max buy</button></div>
+  <p id="msg" role="status" aria-live="polite"></p>
+ </section>
+
+ <section class="card" aria-labelledby="an">
+  <h2 id="an">Analyst read</h2>
+  <div id="read"></div>
+  <p class="note">Built from simple rules on simulated prices. Practice only, not financial advice.</p>
+ </section>
+</div>
+
+<section class="card" aria-labelledby="ph" style="margin-bottom:14px">
+ <h2 id="ph">Your positions</h2><div class="wrap" id="pos"></div>
+</section>
+<section class="card" aria-labelledby="lh">
+ <h2 id="lh">Recent trades</h2><div id="log"></div>
+</section>
+
+<footer>
+ <button class="ghost" id="pause">Pause prices</button>
+ <button class="ghost" id="reset">Reset account</button>
+ <span class="note" style="margin:0">All companies and prices here are made up.</span>
+</footer>
+</main>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var money=function(n){return n.toLocaleString('en-US',{style:'currency',currency:'USD'})};
+var pct=function(n){return (n>=0?'+':'\u2212')+Math.abs(n*100).toFixed(2)+'%'};
+var cls=function(n){return n>=0?'up':'dn'};
+var START=100000;
+var T=[['NOVA','Nova Systems',182.4,.012],['BRKT','Brackett Foods',64.2,.007],['HLIX','Helix Biotech',41.8,.02],['TRLN','Trellin Energy',97.5,.014],['OAKR','Oakridge Bank',55.1,.008],['QUIL','Quill Media',23.9,.018]].map(function(a){return{s:a[0],n:a[1],p:a[2],v:a[3],d:0,h:[a[2]],o:a[2]}});
+function step(t){t.d=t.d*.97+(Math.random()-.5)*.0016;t.p=Math.max(1,t.p*(1+t.d+(Math.random()-.5)*t.v));t.h.push(t.p);if(t.h.length>150)t.h.shift()}
+T.forEach(function(t){for(var i=0;i<89;i++)step(t);t.o=t.p});
+var by=function(s){return T.filter(function(t){return t.s===s})[0]};
+
+var A={cash:START,pos:{},log:[]};
+try{var raw=localStorage.getItem('paperdesk');if(raw){var j=JSON.parse(raw);if(j&&typeof j.cash==='number'&&j.pos&&j.log){A=j;for(var k in A.pos)if(!by(k))delete A.pos[k]}}}catch(e){}
+function save(){try{localStorage.setItem('paperdesk',JSON.stringify(A))}catch(e){}}
+var sel=T[0],paused=false;
+
+function sma(h,k,i){if(i<k-1)return null;var s=0;for(var x=i-k+1;x<=i;x++)s+=h[x];return s/k}
+function rsi(h){var n=14,g=0,l=0;for(var i=h.length-n;i<h.length;i++){var d=h[i]-h[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+function sig(t){
+ var h=t.h,L=h.length-1,f=sma(h,10,L),s=sma(h,30,L),r=rsi(h),m=h[L]/h[L-20]-1,sc=0,why=[];
+ if(f>s){sc++;why.push('The 10-tick average is above the 30-tick average, so the short-term trend is up.')}else{sc--;why.push('The 10-tick average is below the 30-tick average, so the short-term trend is down.')}
+ if(r<35){sc++;why.push('RSI is '+r.toFixed(0)+', which is low. The stock may be oversold and due for a bounce.')}
+ else if(r>65){sc--;why.push('RSI is '+r.toFixed(0)+', which is high. The stock may be overbought and due for a pullback.')}
+ else why.push('RSI is '+r.toFixed(0)+', which is neutral.');
+ if(m>.02){sc++;why.push('Price is up '+(m*100).toFixed(1)+'% over the last 20 ticks.')}
+ else if(m<-.02){sc--;why.push('Price is down '+(-m*100).toFixed(1)+'% over the last 20 ticks.')}
+ else why.push('Price moved less than 2% over the last 20 ticks, so momentum is flat.');
+ return{why:why,tag:sc>=2?['Buy lean','up']:sc<=-2?['Sell lean','dn']:['Hold','mid']};
+}
+function eq(){var e=A.cash;for(var s in A.pos)e+=A.pos[s].q*by(s).p;return e}
+
+$('#list').innerHTML=T.map(function(t){return '<button class="row" data-s="'+t.s+'"><span><b>'+t.s+'</b><small>'+t.n+'</small></span><span class="px"><b id="p-'+t.s+'"></b><small id="c-'+t.s+'"></small></span><span class="tag" id="g-'+t.s+'"></span></button>'}).join('');
+
+function upList(){T.forEach(function(t){
+ $('#p-'+t.s).textContent=money(t.p);
+ var c=$('#c-'+t.s);c.textContent=pct(t.p/t.o-1);c.className=cls(t.p-t.o);
+ var g=sig(t).tag,e=$('#g-'+t.s);e.textContent=g[0];e.className='tag '+g[1];
+ document.querySelector('[data-s="'+t.s+'"]').setAttribute('aria-pressed',t===sel)})}
+
+function drawChart(){
+ var t=sel,W=600,H=230,P=10,n=90,h=t.h,L=h.length,d=h.slice(-n);
+ var f=d.map(function(_,i){return sma(h,10,L-n+i)}),s=d.map(function(_,i){return sma(h,30,L-n+i)});
+ var vs=d.concat(f.filter(Boolean),s.filter(Boolean)),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
+ var x=function(i){return P+i*(W-2*P-44)/(n-1)},y=function(v){return H-P-(v-mn)/((mx-mn)||1)*(H-2*P)};
+ var path=function(a){return a.map(function(v,i){return v==null?'':(i===0||a[i-1]==null?'M':'L')+x(i).toFixed(1)+' '+y(v).toFixed(1)}).join('')};
+ var grid=[0,.5,1].map(function(k){var v=mn+(mx-mn)*k;return '<line class="gl" x1="'+P+'" x2="'+(W-P-40)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text x="'+(W-P-36)+'" y="'+(y(v)+4).toFixed(1)+'">'+v.toFixed(2)+'</text>'}).join('');
+ $('#chart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Price chart for '+t.n+' with 10 and 30 tick averages">'+grid+'<path class="ln ls" d="'+path(s)+'"/><path class="ln lf" d="'+path(f)+'"/><path class="ln lp" d="'+path(d)+'"/><circle cx="'+x(n-1).toFixed(1)+'" cy="'+y(d[n-1]).toFixed(1)+'" r="4" fill="var(--ink)"/></svg>';
+ $('#ct').textContent=t.n+' ('+t.s+')';
+ var cp=$('#cp');cp.textContent=money(t.p)+' '+pct(t.p/t.o-1);cp.className=cls(t.p-t.o);
+}
+function upRead(){var g=sig(sel);$('#read').innerHTML='<div class="chip '+g.tag[1]+'">'+g.tag[0]+'</div><ul class="why">'+g.why.map(function(w){return '<li>'+w+'</li>'}).join('')+'</ul>'}
+function upTicket(){var t=sel,o=A.pos[t.s];$('#tt').textContent='Trade '+t.s;$('#tp').textContent=money(t.p)+' per share';$('#own').textContent=o?'You own '+o.q+' shares.':'You don\u2019t own any shares yet.'}
+function head(){var e=eq(),g=e-START;$('#eq').textContent=money(e);$('#cash').textContent=money(A.cash);var el=$('#pl');el.textContent=(g>=0?'+':'\u2212')+money(Math.abs(g))+' ('+pct(g/START)+')';el.className=cls(g)}
+
+function renderPos(){
+ var ks=Object.keys(A.pos);
+ if(!ks.length){$('#pos').innerHTML='<p class="empty">No positions yet. Pick a stock and buy some shares.</p>';return}
+ $('#pos').innerHTML='<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Price</th><th>Value</th><th>Gain / loss</th><th></th></tr></thead><tbody>'+ks.map(function(s){var o=A.pos[s];return '<tr><td><b>'+s+'</b></td><td>'+o.q+'</td><td>'+money(o.a)+'</td><td id="pp-'+s+'"></td><td id="pv-'+s+'"></td><td id="pg-'+s+'"></td><td><button class="ghost" data-all="'+s+'">Sell all</button></td></tr>'}).join('')+'</tbody></table>';
+ upPos();
+}
+function upPos(){for(var s in A.pos){var o=A.pos[s],p=by(s).p,g=(p-o.a)*o.q;
+ $('#pp-'+s).textContent=money(p);$('#pv-'+s).textContent=money(p*o.q);
+ var e=$('#pg-'+s);e.textContent=(g>=0?'+':'\u2212')+money(Math.abs(g))+' ('+pct(p/o.a-1)+')';e.className=cls(g)}}
+function renderLog(){$('#log').innerHTML=A.log.length?'<ul class="log">'+A.log.map(function(l){return '<li>'+(l.side==='buy'?'Bought ':'Sold ')+l.q+' '+l.s+' at '+money(l.p)+' <span class="mid">at '+l.t+'</span></li>'}).join('')+'</ul>':'<p class="empty">Trades you make will show up here.</p>'}
+
+function all(){upList();drawChart();upRead();upTicket();head();renderPos();renderLog()}
+function say(m,bad){var e=$('#msg');e.textContent=m;e.className=bad?'dn':'up'}
+function trade(side){
+ var q=Math.floor(+$('#qty').value),t=sel,p=t.p,o=A.pos[t.s]||{q:0,a:0};
+ if(!(q>0))return say('Enter a whole number of shares, 1 or more.',1);
+ if(side==='buy'){var c=q*p;if(c>A.cash)return say(q+' shares cost '+money(c)+' and you have '+money(A.cash)+'. Try fewer shares.',1);
+  A.cash-=c;o.a=(o.a*o.q+c)/(o.q+q);o.q+=q;A.pos[t.s]=o}
+ else{if(q>o.q)return say('You own '+o.q+' shares of '+t.s+', so you can\u2019t sell '+q+'.',1);
+  A.cash+=q*p;o.q-=q;if(o.q===0)delete A.pos[t.s];else A.pos[t.s]=o}
+ A.log.unshift({side:side,s:t.s,q:q,p:p,t:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+ A.log=A.log.slice(0,25);save();
+ say((side==='buy'?'Bought ':'Sold ')+q+' '+t.s+' at '+money(p)+'.');all();
+}
+
+var armed=null;
+document.addEventListener('click',function(e){
+ var r=e.target.closest('.row'),b=e.target.closest('[data-side]'),a=e.target.closest('[data-all]');
+ if(r){sel=by(r.dataset.s);$('#msg').textContent='';all();return}
+ if(b){trade(b.dataset.side);return}
+ if(a){sel=by(a.dataset.all);$('#qty').value=A.pos[sel.s].q;trade('sell');return}
+ if(e.target.id==='max'){var m=Math.floor(A.cash/sel.p);$('#qty').value=Math.max(m,1);return}
+ if(e.target.id==='pause'){paused=!paused;e.target.textContent=paused?'Resume prices':'Pause prices';return}
+ if(e.target.id==='reset'){
+  if(armed){clearTimeout(armed);armed=null;A={cash:START,pos:{},log:[]};save();e.target.textContent='Reset account';say('Account reset to $100,000.');all()}
+  else{e.target.textContent='Click again to reset';armed=setTimeout(function(){armed=null;e.target.textContent='Reset account'},3000)}
+ }
+});
+setInterval(function(){if(paused)return;T.forEach(step);upList();drawChart();upRead();upTicket();head();upPos()},1500);
+all();
+})();
+</script>
+</body>
+</html>
